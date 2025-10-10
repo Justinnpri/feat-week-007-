@@ -1,239 +1,278 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
-
   @override
-  _RegisterPageState createState() => _RegisterPageState();
+  State<RegisterPage> createState() => _RegisterPageState();
 }
 
 class _RegisterPageState extends State<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
+  bool obscure = true;
+  bool robotChecked = false;
+  String password = '';
+  final TextEditingController nameCtrl = TextEditingController();
+  final TextEditingController emailCtrl = TextEditingController();
+  final TextEditingController waCtrl = TextEditingController();
+  final TextEditingController passCtrl = TextEditingController();
 
-  final nameController = TextEditingController();
-  final emailController = TextEditingController();
-  final phoneController = TextEditingController(text: "+62"); // default +62
-  final passwordController = TextEditingController();
+  bool get hasUpper => RegExp(r'[A-Z]').hasMatch(password);
+  bool get hasDigit => RegExp(r'[0-9]').hasMatch(password);
+  bool get hasSymbol => RegExp(r'[!@#\$&*~]').hasMatch(password);
+  bool get hasMin => password.length >= 8;
+  bool get isPasswordValid => hasUpper && hasDigit && hasSymbol && hasMin;
 
-  bool isLoading = false;
-  bool isRobotChecked = false;
-
-  // 🔹 Rules password
-  bool hasMinLength(String pass) => pass.length >= 8;
-  bool hasUppercase(String pass) => pass.contains(RegExp(r'[A-Z]'));
-  bool hasNumber(String pass) => pass.contains(RegExp(r'[0-9]'));
-  bool hasSymbol(String pass) =>
-      pass.contains(RegExp(r'[!@#\$%^&*(),.?":{}|<>]'));
-
-  void register() {
-    if (_formKey.currentState!.validate() && isRobotChecked) {
-      setState(() => isLoading = true);
-
-      Future.delayed(const Duration(seconds: 2), () {
-        setState(() => isLoading = false);
-
-        // 🔹 Muncul pop-up konfirmasi verifikasi email
-        showDialog(
-          context: context,
-          builder: (_) => AlertDialog(
-            title: const Text("Email Verifikasi Sudah Dikirim"),
-            content: const Text(
-                "Silakan cek email kamu untuk melakukan verifikasi akun. "
-                "Jika tidak menerima pesan, cek folder spam atau kirim ulang."),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  Navigator.pushReplacementNamed(context, '/login');
-                },
-                child: const Text("OK"),
-              )
-            ],
+  void _tryRegister() {
+    if (_formKey.currentState!.validate() && robotChecked && isPasswordValid) {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Email Verifikasi Dikirim'),
+          content: Text(
+            'Email verifikasi sudah dikirim ke ${emailCtrl.text}.\nSilakan cek inbox.',
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } else {
+      if (!robotChecked) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tolong centang "I\'m not a robot"')),
         );
-      });
+      } else {
+        _formKey.currentState!.validate();
+      }
     }
   }
 
-  InputDecoration inputStyle(String label) {
-    return InputDecoration(
-      labelText: label,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-      ),
+  Widget ruleRow(bool passed, String text) {
+    return Row(
+      children: [
+        Icon(
+          passed ? Icons.check_circle : Icons.cancel,
+          color: passed ? Colors.green : Colors.red,
+          size: 16,
+        ),
+        const SizedBox(width: 8),
+        Text(text, style: TextStyle(color: passed ? Colors.green : Colors.red)),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              // 🔹 LOGO
-              Image.asset("assets/images/logo.png", height: 80),
-              const SizedBox(height: 20),
+      backgroundColor: const Color(0xfff5f6fa),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Card(
+                elevation: 6,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          height: 56,
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const SizedBox(),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Daftarkan Akun Untuk Lanjut Akses ke Luarsekolah',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Satu akun untuk akses Luarsekolah dan BelajarBekerja',
+                          style: TextStyle(color: Colors.black54),
+                        ),
+                        const SizedBox(height: 14),
 
-              Text(
-                "Daftarkan Akun Untuk Lanjut Akses ke Luarsekolah",
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                "Satu akun untuk akses Luarsekolah dan BelajarBekerja",
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-              ),
-              const SizedBox(height: 20),
+                        // ✅ Tombol Google fix
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Google Sign-In (dummy)'),
+                              ),
+                            );
+                          },
+                          icon: Image.asset(
+                            'assets/images/google.png',
+                            height: 18,
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.account_circle,
+                              color: Colors.red,
+                            ),
+                          ),
+                          label: const Text('Daftar dengan Google'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.black87,
+                            side: const BorderSide(color: Colors.grey),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
 
-              // 🔹 Tombol Google
-              ElevatedButton.icon(
-                onPressed: () {},
-                icon: const Icon(Icons.g_mobiledata, size: 28, color: Colors.red),
-                label: const Text("Daftar dengan Google"),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                  minimumSize: const Size(double.infinity, 48),
-                  side: const BorderSide(color: Colors.grey),
+                        TextFormField(
+                          controller: nameCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Nama Lengkap',
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (v) =>
+                              (v == null || v.isEmpty) ? 'Nama wajib diisi' : null,
+                        ),
+                        const SizedBox(height: 12),
+
+                        TextFormField(
+                          controller: emailCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Email Aktif',
+                            border: OutlineInputBorder(),
+                          ),
+                          keyboardType: TextInputType.emailAddress,
+                          validator: (v) {
+                            if (v == null || v.isEmpty) return 'Email wajib diisi';
+                            if (!v.contains('@')) return 'Email tidak valid';
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+
+                        TextFormField(
+                          controller: waCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Nomor WhatsApp Aktif',
+                            border: OutlineInputBorder(),
+                            helperText: 'Format nomor diawali 62',
+                          ),
+                          keyboardType: TextInputType.phone,
+                          validator: (v) {
+                            if (v == null || v.isEmpty) return 'Nomor WA wajib diisi';
+                            if (!RegExp(r'^\d{6,}$').hasMatch(v)) {
+                              return 'Format nomor kurang valid';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+
+                        TextFormField(
+                          controller: passCtrl,
+                          obscureText: obscure,
+                          onChanged: (v) => setState(() => password = v),
+                          decoration: InputDecoration(
+                            labelText: 'Password',
+                            border: const OutlineInputBorder(),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                obscure
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
+                              onPressed: () =>
+                                  setState(() => obscure = !obscure),
+                            ),
+                          ),
+                          validator: (v) =>
+                              isPasswordValid ? null : 'Password belum memenuhi kriteria',
+                        ),
+                        const SizedBox(height: 8),
+
+                        // Password rules
+                        ruleRow(hasMin, 'Minimal 8 karakter'),
+                        const SizedBox(height: 4),
+                        ruleRow(hasUpper, 'Terdapat huruf kapital'),
+                        const SizedBox(height: 4),
+                        ruleRow(hasDigit, 'Terdapat angka'),
+                        const SizedBox(height: 4),
+                        ruleRow(hasSymbol, 'Terdapat karakter simbol (!,@,#,...)'),
+                        const SizedBox(height: 12),
+
+                        Row(
+                          children: [
+                            Checkbox(
+                              value: robotChecked,
+                              onChanged: (v) =>
+                                  setState(() => robotChecked = v ?? false),
+                            ),
+                            const Text("I'm not a robot"),
+                            const Spacer(),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 6),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: Colors.grey.shade300),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'reCAPTCHA',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+
+                        ElevatedButton(
+                          onPressed: _tryRegister,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF00A86B),
+                            padding:
+                                const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          child: const Text('Daftarkan Akunmu'),
+                        ),
+                        const SizedBox(height: 12),
+
+                        Center(
+                          child: GestureDetector(
+                            onTap: () =>
+                                Navigator.pushReplacementNamed(context, '/login'),
+                            child: const Text.rich(
+                              TextSpan(
+                                text: 'Sudah punya akun? ',
+                                children: [
+                                  TextSpan(
+                                    text: 'Masuk ke akunmu',
+                                    style: TextStyle(
+                                      color: Colors.blue,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-              const Text("atau gunakan email"),
-              const SizedBox(height: 16),
-
-              TextFormField(
-                controller: nameController,
-                decoration: inputStyle("Nama Lengkap"),
-                validator: (val) =>
-                    val!.isEmpty ? "Nama tidak boleh kosong" : null,
-              ),
-              const SizedBox(height: 12),
-
-              TextFormField(
-                controller: emailController,
-                decoration: inputStyle("Email Aktif"),
-                validator: (val) =>
-                    val!.contains("@") ? null : "Email tidak valid",
-              ),
-              const SizedBox(height: 12),
-
-              // 🔹 Nomor telepon dengan validasi +62 dan minimal 10 angka
-              TextFormField(
-                controller: phoneController,
-                keyboardType: TextInputType.phone,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^[+0-9]*$')),
-                ],
-                decoration: inputStyle("Nomor Whatsapp Aktif"),
-                validator: (val) {
-                  if (val == null || val.isEmpty) {
-                    return "Nomor telepon wajib diisi";
-                  }
-                  if (!val.startsWith("+62")) {
-                    return "Nomor harus diawali dengan +62";
-                  }
-                  final numberOnly = val.replaceAll(RegExp(r'[^0-9]'), "");
-                  if (numberOnly.length < 12) { 
-                    // +62 (3 digit) + minimal 10 digit nomor = min 13 digit total
-                    return "Nomor minimal 10 angka setelah +62";
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-
-              TextFormField(
-                controller: passwordController,
-                obscureText: true,
-                onChanged: (_) => setState(() {}),
-                decoration: inputStyle("Password"),
-                validator: (val) => hasMinLength(val ?? "")
-                    ? null
-                    : "Password minimal 8 karakter",
-              ),
-              const SizedBox(height: 12),
-
-              // 🔹 Password rules checklist
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  buildRule("Minimal 8 karakter",
-                      hasMinLength(passwordController.text)),
-                  buildRule("Terdapat 1 huruf kapital",
-                      hasUppercase(passwordController.text)),
-                  buildRule("Terdapat 1 angka",
-                      hasNumber(passwordController.text)),
-                  buildRule("Terdapat 1 karakter simbol",
-                      hasSymbol(passwordController.text)),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // 🔹 Checkbox dummy "I'm not a robot"
-              Row(
-                children: [
-                  Checkbox(
-                    value: isRobotChecked,
-                    onChanged: (val) {
-                      setState(() => isRobotChecked = val!);
-                    },
-                  ),
-                  const Text("I'm not a robot"),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              isLoading
-                  ? ElevatedButton.icon(
-                      onPressed: null,
-                      icon: const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      ),
-                      label: const Text("Mendaftarkan Akun..."),
-                      style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 48)),
-                    )
-                  : ElevatedButton(
-                      onPressed: register,
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size(double.infinity, 48),
-                        backgroundColor: Colors.green,
-                      ),
-                      child: const Text("Daftar Akun"),
-                    ),
-              const SizedBox(height: 12),
-
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-                child: const Text("Sudah punya akun? Masuk ke akunmu"),
-              ),
-            ],
+            ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget buildRule(String text, bool passed) {
-    return Row(
-      children: [
-        Icon(passed ? Icons.check_circle : Icons.cancel,
-            size: 16, color: passed ? Colors.green : Colors.red),
-        const SizedBox(width: 6),
-        Text(text),
-      ],
     );
   }
 }
