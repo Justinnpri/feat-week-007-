@@ -1,10 +1,56 @@
 import 'package:flutter/material.dart';
+import 'kelasku.dart';
+import 'akun_page.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  int _selectedIndex = 0;
+
+  final List<Widget> _pages = [
+    const DashboardPage(), // isi dari beranda kamu sebelumnya
+    const KelaskuPage(),
+    const Placeholder(), // nanti untuk koinLS
+    const AkunPage(),
+  ];
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      body: _pages[_selectedIndex],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: _onItemTapped,
+        selectedItemColor: const Color(0xFF00A86B),
+        unselectedItemColor: Colors.grey,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Beranda'),
+          BottomNavigationBarItem(icon: Icon(Icons.class_), label: 'Kelas'),
+          BottomNavigationBarItem(icon: Icon(Icons.monetization_on), label: 'KoinLS'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Akun'),
+        ],
+      ),
+    );
+  }
+}
+
+class DashboardPage extends StatelessWidget {
+  const DashboardPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // 🟢 Tempelkan isi HomePage kamu sebelumnya di sini
     return Scaffold(
       appBar: AppBar(
         title: const Text('Beranda'),
@@ -56,15 +102,10 @@ class HomePage extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: const [
-                  _MenuItem(
-                      imagePath: 'assets/images/prakerja.png', label: 'Prakerja'),
-                  _MenuItem(
-                      imagePath: 'assets/images/magang.png', label: 'Magang+'),
-                  _MenuItem(
-                      imagePath: 'assets/images/subs.png', label: 'Subscribe'),
-                  _MenuItem(
-                      imagePath: 'assets/images/learning.png',
-                      label: 'Learning'),
+                  _MenuItem(imagePath: 'assets/images/prakerja.png', label: 'Prakerja'),
+                  _MenuItem(imagePath: 'assets/images/magang.png', label: 'Magang+'),
+                  _MenuItem(imagePath: 'assets/images/subs.png', label: 'Subscribe'),
+                  _MenuItem(imagePath: 'assets/images/learning.png', label: 'Learning'),
                 ],
               ),
               const SizedBox(height: 18),
@@ -93,11 +134,9 @@ class HomePage extends StatelessWidget {
               ),
 
               const SizedBox(height: 18),
-              const Text('Artikel',
-                  style: TextStyle(fontWeight: FontWeight.w600)),
+              const Text('Artikel', style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 10),
 
-              // article cards
               const _ArticleCard(
                   image: 'assets/images/article1.png',
                   title: 'Perancangan Tata Letak Efektif'),
@@ -110,18 +149,6 @@ class HomePage extends StatelessWidget {
             ],
           ),
         ),
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        selectedItemColor: const Color(0xFF00A86B),
-        unselectedItemColor: Colors.grey,
-        currentIndex: 0,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Beranda'),
-          BottomNavigationBarItem(icon: Icon(Icons.class_), label: 'kelas'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.monetization_on), label: 'koinLS'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Akun'),
-        ],
       ),
     );
   }
@@ -152,8 +179,7 @@ class _ClassCard extends StatelessWidget {
   final String image;
   final String title;
   final String price;
-  const _ClassCard(
-      {required this.image, required this.title, required this.price});
+  const _ClassCard({required this.image, required this.title, required this.price});
 
   @override
   Widget build(BuildContext context) {
@@ -170,20 +196,16 @@ class _ClassCard extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-            child: Image.asset(image,
-                height: 90, width: double.infinity, fit: BoxFit.cover),
+            child: Image.asset(image, height: 90, width: double.infinity, fit: BoxFit.cover),
           ),
           Padding(
             padding: const EdgeInsets.all(8),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  Text(price,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, color: Colors.green)),
-                ]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(price,
+                  style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+            ]),
           ),
         ],
       ),

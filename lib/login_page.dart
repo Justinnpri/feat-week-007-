@@ -10,13 +10,41 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   bool obscure = true;
   bool robotChecked = false;
+  bool isValid = false;
+  String? errorMessage;
+
   final TextEditingController emailCtrl = TextEditingController();
   final TextEditingController passwordCtrl = TextEditingController();
 
+  // Simulasi database sederhana
+  final Map<String, String> dummyDatabase = {
+    'user@example.com': 'password123',
+    'boris@gmail.com': 'boris321',
+  };
+
+  void _checkFormValidity() {
+    setState(() {
+      isValid = _formKey.currentState?.validate() ?? false;
+    });
+  }
+
   void _tryLogin() {
     if (_formKey.currentState!.validate() && robotChecked) {
-      // dummy login success -> go to home
-      Navigator.pushReplacementNamed(context, '/home');
+      final email = emailCtrl.text.trim();
+      final password = passwordCtrl.text.trim();
+
+      if (dummyDatabase[email] == password) {
+        setState(() => errorMessage = null);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Login berhasil!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        Navigator.pushReplacementNamed(context, '/home');
+      } else {
+        setState(() => errorMessage = 'Email atau password salah.');
+      }
     } else if (!robotChecked) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Tolong centang "I\'m not a robot"')),
@@ -41,10 +69,11 @@ class _LoginPageState extends State<LoginPage> {
                   padding: const EdgeInsets.all(18),
                   child: Form(
                     key: _formKey,
+                    onChanged: _checkFormValidity,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Logo placeholder
+                        // Logo
                         SizedBox(
                           height: 60,
                           child: Image.asset(
@@ -60,7 +89,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 12),
 
-                        // Google button (dummy)
+                        // Google Button Dummy
                         ElevatedButton.icon(
                           onPressed: () {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -82,51 +111,51 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 14),
 
-                        // Email
+                        // Email Field
                         TextFormField(
                           controller: emailCtrl,
                           decoration: const InputDecoration(
-                            labelText: 'Email',
+                            labelText: 'Masukkan Email',
                             border: OutlineInputBorder(),
                           ),
                           keyboardType: TextInputType.emailAddress,
                           validator: (v) {
                             if (v == null || v.isEmpty) return 'Email wajib diisi';
-                            if (!v.contains('@')) return 'Format email tidak valid';
+                            final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                            if (!emailRegex.hasMatch(v)) return 'Format email tidak valid';
                             return null;
                           },
                         ),
                         const SizedBox(height: 12),
 
-                        // Password
+                        // Password Field
                         TextFormField(
                           controller: passwordCtrl,
                           obscureText: obscure,
                           decoration: InputDecoration(
-                            labelText: 'Password',
+                            labelText: 'Masukkan Password',
                             border: const OutlineInputBorder(),
                             suffixIcon: IconButton(
                               icon: Icon(obscure ? Icons.visibility_off : Icons.visibility),
                               onPressed: () => setState(() => obscure = !obscure),
                             ),
                           ),
-                          validator: (v) => (v == null || v.isEmpty) ? 'Password wajib diisi' : null,
+                          validator: (v) {
+                            if (v == null || v.isEmpty) return 'Password wajib diisi';
+                            if (v.length < 6) return 'Minimal 6 karakter';
+                            return null;
+                          },
                         ),
                         const SizedBox(height: 8),
 
-                        // Forgot password link
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Fitur lupa password (dummy)')));
-                            },
-                            child: const Text('Lupa password?'),
+                        // Pesan error login
+                        if (errorMessage != null)
+                          Text(
+                            errorMessage!,
+                            style: const TextStyle(color: Colors.red),
                           ),
-                        ),
 
-                        // reCAPTCHA checkbox dummy
+                        // Checkbox reCAPTCHA
                         Row(
                           children: [
                             Checkbox(
@@ -148,19 +177,25 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ],
                         ),
-
                         const SizedBox(height: 10),
+
+                        // Tombol Login
                         ElevatedButton(
-                          onPressed: _tryLogin,
+                          onPressed: isValid && robotChecked ? _tryLogin : null,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF00A86B),
+                            backgroundColor: isValid && robotChecked
+                                ? const Color(0xFF00A86B)
+                                : Colors.grey.shade400,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
-                          child: const Text('Masuk'),
+                          child: const Text(
+                            'Masuk',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
                         ),
                         const SizedBox(height: 12),
 
-                        // Register link
+                        // Link ke Register
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
