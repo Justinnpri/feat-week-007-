@@ -195,7 +195,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 12),
 
-                        // Link ke Register
+                        // Link ke Regis
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
