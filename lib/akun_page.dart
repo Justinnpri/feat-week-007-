@@ -1,64 +1,126 @@
 import 'package:flutter/material.dart';
 import 'edit_profile_page.dart';
+import 'settings_page.dart';
 
 class AkunPage extends StatelessWidget {
-  const AkunPage({super.key});
+  final VoidCallback onToggleTheme;
+  final bool isDarkMode;
+
+  const AkunPage({
+    super.key,
+    required this.onToggleTheme,
+    required this.isDarkMode,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Akun Saya'),
-        backgroundColor: const Color(0xFF00A86B),
-        foregroundColor: Colors.white,
+        backgroundColor: theme.colorScheme.primary,
+        foregroundColor: theme.colorScheme.onPrimary,
+        elevation: 1,
+        actions: [
+          IconButton(
+            icon: Icon(isDark ? Icons.wb_sunny : Icons.nightlight_round),
+            tooltip: isDark ? 'Mode Terang' : 'Mode Gelap',
+            onPressed: onToggleTheme,
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Center(
-            child: Column(
-              children: [
-                const CircleAvatar(
-                  radius: 45,
-                  backgroundImage: AssetImage('assets/images/header.jpg'),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Boris Justin Prima Dylan',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                ),
-                const SizedBox(height: 4),
-                const Text('borisjustin595@gmail.com', style: TextStyle(color: Colors.grey)),
-                const SizedBox(height: 16),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const EditProfilePage()),
-                    );
-                  },
-                  icon: const Icon(Icons.edit),
-                  label: const Text('Edit Profil'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00A86B),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          Row(
+            children: [
+              const CircleAvatar(
+                radius: 35,
+                backgroundImage: AssetImage('assets/images/header.jpg'),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Boris Justin Prima Dylan',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Pelajar / Mahasiswa',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.textTheme.bodySmall?.color?.withOpacity(0.7),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(height: 30),
-          const Divider(),
+          const SizedBox(height: 24),
+
+          ListTile(
+            leading: const Icon(Icons.edit),
+            title: const Text('Edit Profil'),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const EditProfilePage()),
+              );
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.settings),
             title: const Text('Pengaturan'),
-            onTap: () {},
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsPage()),
+              );
+            },
           ),
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),
             title: const Text('Keluar'),
-            onTap: () {
-              Navigator.pushReplacementNamed(context, '/login');
+            onTap: () async {
+              final keluar = await showDialog<bool>(
+                context: context,
+                builder: (_) => AlertDialog(
+                  title: const Text('Konfirmasi'),
+                  content: const Text(
+                    'Apakah Anda yakin ingin keluar dari akun ini?',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Batal'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text(
+                        'Keluar',
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+
+              // ✅ Cek hasil dialog sebelum keluar
+              if (keluar == true) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Berhasil keluar!'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+                // Navigasi ke halaman login
+                Navigator.pushReplacementNamed(context, '/login');
+              }
             },
           ),
         ],
