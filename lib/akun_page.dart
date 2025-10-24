@@ -5,11 +5,13 @@ import 'settings_page.dart';
 class AkunPage extends StatelessWidget {
   final VoidCallback onToggleTheme;
   final bool isDarkMode;
+  final Function(String) onLanguageChange; //  Tambah callback ubah bahasa
 
   const AkunPage({
     super.key,
     required this.onToggleTheme,
     required this.isDarkMode,
+    required this.onLanguageChange, //  Tambah ke constructor
   });
 
   @override
@@ -79,7 +81,13 @@ class AkunPage extends StatelessWidget {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const SettingsPage()),
+                MaterialPageRoute(
+                  builder: (_) => SettingsPage(
+                    onToggleTheme: onToggleTheme,
+                    isDarkMode: isDarkMode,
+                    onLanguageChange: onLanguageChange, // ✅ Kirim callback
+                  ),
+                ),
               );
             },
           ),
@@ -91,9 +99,7 @@ class AkunPage extends StatelessWidget {
                 context: context,
                 builder: (_) => AlertDialog(
                   title: const Text('Konfirmasi'),
-                  content: const Text(
-                    'Apakah Anda yakin ingin keluar dari akun ini?',
-                  ),
+                  content: const Text('Apakah Anda yakin ingin keluar dari akun ini?'),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context, false),
@@ -101,16 +107,12 @@ class AkunPage extends StatelessWidget {
                     ),
                     TextButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: const Text(
-                        'Keluar',
-                        style: TextStyle(color: Colors.red),
-                      ),
+                      child: const Text('Keluar', style: TextStyle(color: Colors.red)),
                     ),
                   ],
                 ),
               );
 
-              // ✅ Cek hasil dialog sebelum keluar
               if (keluar == true) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -118,7 +120,6 @@ class AkunPage extends StatelessWidget {
                     backgroundColor: Colors.red,
                   ),
                 );
-                // Navigasi ke halaman login
                 Navigator.pushReplacementNamed(context, '/login');
               }
             },
